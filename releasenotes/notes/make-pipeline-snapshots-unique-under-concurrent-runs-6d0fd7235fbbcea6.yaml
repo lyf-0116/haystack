@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Pipeline snapshots saved to disk now use a unique file name for every run. Previously, concurrent runs that paused
+    on the same component and visit could overwrite each other's snapshot, so resuming from a snapshot file could
+    continue another run's state instead of the run that was being debugged.

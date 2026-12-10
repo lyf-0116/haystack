@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from networkx import MultiDiGraph
 
@@ -154,6 +155,7 @@ def _save_pipeline_snapshot(
         - The component name is taken from the break point's `component_name`.
         - The visit count is taken from the pipeline state's `component_visits` for the component name.
         - The timestamp is taken from the pipeline snapshot's `timestamp` or the current time if not available.
+        - A unique suffix keeps snapshots from concurrent runs that pause on the same component and visit apart.
     - The file path is taken from the break point's `snapshot_file_path`.
     - If the `snapshot_file_path` is None, the function will return without saving.
 
@@ -202,8 +204,10 @@ def _save_pipeline_snapshot(
 
     component_name = break_point.component_name
     visit_nr = pipeline_snapshot.pipeline_state.component_visits.get(component_name, 0)
-    timestamp = dt.strftime("%Y_%m_%d_%H_%M_%S")
-    file_name = f"{component_name}_{visit_nr}_{timestamp}.json"
+    timestamp = dt.strftime("%Y_%m_%d_%H_%M_%S_%f")
+    # A snapshot name must identify one run, not a point in time. Concurrent runs paused on the same component and
+    # visit can finish within the same clock tick, so a timestamp alone can make them overwrite each other.
+    file_name = f"{component_name}_{visit_nr}_{timestamp}_{uuid4().hex}.json"
     full_path = snapshot_dir / file_name
 
     try:
